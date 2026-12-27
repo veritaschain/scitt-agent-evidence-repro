@@ -1,0 +1,45 @@
+caller chain: 7 receipts (seq 0..6)
+  seq 0 type 1 record-hash 9c8c4240ce168d98...
+  seq 1 type 3 record-hash 3b720098a852af10...
+  seq 2 type 4 record-hash 855b255a1859fcdd...
+  seq 3 type 5 record-hash 0fd9b7ce3f6590ce...
+  seq 4 type 4 record-hash c8416b59393538b3...
+  seq 5 type 5 record-hash 459fda0bdab678b2...
+  seq 6 type 2 record-hash 8c055207d1718a46...
+serving chain: 2 receipts (seq 0..1)
+  seq 0 type 7 record-hash 481d7e5a648ba79e...
+  seq 1 type 7 record-hash 0e0253d4114155b2...
+serving party hosts (from its credential): ['records.example.org']
+
+=== S1 normal: complete linked chains ===
+  (no failures, no reports)
+  verifier verdict: PASS
+  expected: PASS, no failures, no omission reports
+
+=== S2a caller omission with re-chaining ===
+  caller chain alone: verifies (internally consistent)
+  FAIL   E_CALLER_REF: admission seq 1 names caller receipt seq 4 via es.caller.example, but no receipt with that seq and record-hash is present in the caller's chain
+  verifier verdict: FAIL
+  expected: caller chain verifies alone; Linked Verification FAILs with E_CALLER_REF
+
+=== S2b serving-party omission: second admission missing ===
+  REPORT OMISSION: caller tool_call seq 4 (call_digest 6df10a7499929b91...) is named by no admission receipt
+  verifier verdict: PASS
+  expected: no failure; caller's tool_call seq 4 REPORTED as omitted (draft: reported, not failed)
+
+=== S2c naive omission: receipt dropped, chain not repaired ===
+  FAIL   E_CHAIN_GAP: caller position 4 carries seq 5
+  verifier verdict: FAIL
+  expected: FAIL with E_CHAIN_GAP
+
+=== S3a tampering: caller seq 2 target rewritten ===
+  diagnostic: record-hash named in admission seq 0 caller_ref: 855b255a1859fcdd...
+  diagnostic: record-hash of the tampered caller seq 2:        82d7c42fd0dc3cca... (differs)
+  FAIL   E_CHAIN_HASH: caller seq 3 prev_hash does not equal the record-hash of seq 2
+  verifier verdict: FAIL
+  expected: FAIL with E_CHAIN_HASH (chain check precedes the linked checks in the draft's ordered steps)
+
+=== S3b tampering: admission seq 1 call_digest rewritten ===
+  FAIL   E_CALL_MISMATCH: admission seq 1 and caller seq 4 do not carry equal call_digest values
+  verifier verdict: FAIL
+  expected: both chains verify alone; Linked Verification FAILs with E_CALL_MISMATCH
